@@ -115,19 +115,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import {
-	watch,
-	nextTick,
-	onMounted,
-	defineAsyncComponent,
-	provide,
-	shallowRef,
-	ref,
-	computed,
-	useTemplateRef,
-	onUnmounted,
-	onBeforeUnmount,
-} from 'vue';
+import { watch, nextTick, onMounted, defineAsyncComponent, provide, shallowRef, ref, computed, useTemplateRef, onUnmounted, onBeforeUnmount } from 'vue';
 import * as mfm from 'mfm-js';
 import * as Misskey from 'misskey-js';
 import insertTextAtCursor from 'insert-text-at-cursor';
@@ -174,22 +162,17 @@ import { closeTip } from '@/tips.js';
 
 const $i = ensureSignin();
 
-const props = withDefaults(
-	defineProps<
-		PostFormProps & {
-			fixed?: boolean;
-			autofocus?: boolean;
-			freezeAfterPosted?: boolean;
-			mock?: boolean;
-		}
-	>(),
-	{
-		initialVisibleUsers: () => [],
-		autofocus: true,
-		mock: false,
-		initialLocalOnly: undefined,
-	},
-);
+const props = withDefaults(defineProps<PostFormProps & {
+	fixed?: boolean;
+	autofocus?: boolean;
+	freezeAfterPosted?: boolean;
+	mock?: boolean;
+}>(), {
+	initialVisibleUsers: () => [],
+	autofocus: true,
+	mock: false,
+	initialLocalOnly: undefined,
+});
 
 provide(DI.mock, props.mock);
 
@@ -220,34 +203,26 @@ const useCw = ref<boolean>(!!props.initialCw);
 const showPreview = ref(store.s.showPreview);
 watch(showPreview, () => store.set('showPreview', showPreview.value));
 const showAddMfmFunction = ref(prefer.s.enableQuickAddMfmFunction);
-watch(showAddMfmFunction, () =>
-	prefer.commit('enableQuickAddMfmFunction', showAddMfmFunction.value),
-);
+watch(showAddMfmFunction, () => prefer.commit('enableQuickAddMfmFunction', showAddMfmFunction.value));
 const cw = ref<string | null>(props.initialCw ?? null);
 const localOnly = ref(props.initialLocalOnly ?? (prefer.s.rememberNoteVisibility ? store.s.localOnly : prefer.s.defaultNoteLocalOnly));
 const visibility = ref(props.initialVisibility ?? (prefer.s.rememberNoteVisibility ? store.s.visibility : prefer.s.defaultNoteVisibility));
 const visibleUsers = ref<Misskey.entities.UserLite[]>([]);
 if (props.initialVisibleUsers) {
-	props.initialVisibleUsers.forEach((u) => pushVisibleUser(u));
+	props.initialVisibleUsers.forEach(u => pushVisibleUser(u));
 }
 const reactionAcceptance = ref(store.s.reactionAcceptance);
 const scheduledAt = ref<number | null>(null);
 const draghover = ref(false);
 const quoteId = ref<string | null>(null);
 const hasNotSpecifiedMentions = ref(false);
-const recentHashtags = ref(
-	JSON.parse(miLocalStorage.getItem('hashtags') ?? '[]'),
-);
+const recentHashtags = ref(JSON.parse(miLocalStorage.getItem('hashtags') ?? '[]'));
 const imeText = ref('');
 const showingOptions = ref(false);
 const textAreaReadOnly = ref(false);
 const justEndedComposition = ref(false);
-const renoteTargetNote: ShallowRef<PostFormProps['renote'] | null> = shallowRef(
-	props.renote,
-);
-const replyTargetNote: ShallowRef<PostFormProps['reply'] | null> = shallowRef(
-	props.reply,
-);
+const renoteTargetNote: ShallowRef<PostFormProps['renote'] | null> = shallowRef(props.renote);
+const replyTargetNote: ShallowRef<PostFormProps['reply'] | null> = shallowRef(props.reply);
 const targetChannel = shallowRef(props.channel);
 
 const serverDraftId = ref<string | null>(null);
@@ -265,7 +240,7 @@ onUnmounted(() => {
 	uploader.dispose();
 });
 
-uploader.events.on('itemUploaded', (ctx) => {
+uploader.events.on('itemUploaded', ctx => {
 	files.value.push(ctx.item.uploaded!);
 	uploader.removeItem(ctx.item);
 });
@@ -315,15 +290,7 @@ const submitText = computed((): string => {
 });
 
 const submitIcon = computed((): string => {
-	return posted.value
-		? 'ti ti-check'
-		: scheduledAt.value != null
-			? 'ti ti-calendar-time'
-			: replyTargetNote.value
-				? 'ti ti-arrow-back-up'
-				: renoteTargetNote.value
-					? 'ti ti-quote'
-					: 'ti ti-send';
+	return posted.value ? 'ti ti-check' : scheduledAt.value != null ? 'ti ti-calendar-time' : replyTargetNote.value ? 'ti ti-arrow-back-up' : renoteTargetNote.value ? 'ti ti-quote' : 'ti ti-send';
 });
 
 const textLength = computed((): number => {
@@ -341,79 +308,55 @@ const cwTextLength = computed((): number => {
 const maxCwTextLength = 100;
 
 const canPost = computed((): boolean => {
-	return (
-		!props.mock &&
-		!posting.value &&
-		!posted.value &&
-		!uploader.uploading.value &&
-		(uploader.items.value.length === 0 || uploader.readyForUpload.value) &&
-		(1 <= textLength.value ||
+	return !props.mock && !posting.value && !posted.value && !uploader.uploading.value && (uploader.items.value.length === 0 || uploader.readyForUpload.value) &&
+		(
+			1 <= textLength.value ||
 			1 <= files.value.length ||
 			1 <= uploader.items.value.length ||
 			poll.value != null ||
 			renoteTargetNote.value != null ||
-			quoteId.value != null) &&
-		textLength.value <= maxTextLength.value &&
-		(useCw.value
-			? cw.value != null &&
-				cw.value.trim() !== '' &&
-				cwTextLength.value <= maxCwTextLength
-			: true) &&
-		files.value.length <= 16 &&
-		(!poll.value || poll.value.choices.length >= 2)
-	);
+			quoteId.value != null
+		) &&
+		(textLength.value <= maxTextLength.value) &&
+		(
+			useCw.value ?
+				(
+					cw.value != null && cw.value.trim() !== '' &&
+					cwTextLength.value <= maxCwTextLength
+				) : true
+		) &&
+		(files.value.length <= 16) &&
+		(!poll.value || poll.value.choices.length >= 2);
 });
 
 // cannot save pure renote as draft
 const canSaveAsServerDraft = computed((): boolean => {
-	return (
-		canPost.value &&
-		(textLength.value > 0 || files.value.length > 0 || poll.value != null)
-	);
+	return canPost.value && (textLength.value > 0 || files.value.length > 0 || poll.value != null);
 });
 
 const withHashtags = store.model('postFormWithHashtags');
 const hashtags = store.model('postFormHashtags');
 
-watch(
-	text,
-	() => {
-		checkMissingMention();
-	},
-	{ immediate: true },
-);
+watch(text, () => {
+	checkMissingMention();
+}, { immediate: true });
 
-watch(
-	visibility,
-	() => {
-		checkMissingMention();
-	},
-	{ immediate: true },
-);
+watch(visibility, () => {
+	checkMissingMention();
+}, { immediate: true });
 
-watch(
-	visibleUsers,
-	() => {
-		checkMissingMention();
-	},
-	{
-		deep: true,
-	},
-);
+watch(visibleUsers, () => {
+	checkMissingMention();
+}, {
+	deep: true,
+});
 
 if (props.mention) {
-	text.value = props.mention.host
-		? `@${props.mention.username}@${toASCII(props.mention.host)}`
-		: `@${props.mention.username}`;
+	text.value = props.mention.host ? `@${props.mention.username}@${toASCII(props.mention.host)}` : `@${props.mention.username}`;
 	text.value += ' ';
 }
 
-if (
-	replyTargetNote.value &&
-	(replyTargetNote.value.user.username !== $i.username ||
-		(replyTargetNote.value.user.host != null &&
-			replyTargetNote.value.user.host !== host))
-) {
+if (replyTargetNote.value && (replyTargetNote.value.user.username !== $i.username || (replyTargetNote.value.user.host != null && replyTargetNote.value.user.host !== host))) {
 	text.value = `@${replyTargetNote.value.user.username}${replyTargetNote.value.user.host != null ? '@' + toASCII(replyTargetNote.value.user.host) : ''} `;
 }
 
@@ -422,11 +365,11 @@ if (replyTargetNote.value && replyTargetNote.value.text != null) {
 	const otherHost = replyTargetNote.value.user.host;
 
 	for (const x of extractMentions(ast)) {
-		const mention = x.host
-			? `@${x.username}@${toASCII(x.host)}`
-			: otherHost == null || otherHost === host
-				? `@${x.username}`
-				: `@${x.username}@${toASCII(otherHost)}`;
+		const mention = x.host ?
+			`@${x.username}@${toASCII(x.host)}` :
+			(otherHost == null || otherHost === host) ?
+				`@${x.username}` :
+				`@${x.username}@${toASCII(otherHost)}`;
 
 		// 自分は除外
 		if ($i.username === x.username && (x.host == null || x.host === host)) continue;
@@ -448,19 +391,10 @@ if (targetChannel.value) {
 }
 
 // 公開以外へのリプライ時は元の公開範囲を引き継ぐ
-if (
-	replyTargetNote.value &&
-	['home', 'followers', 'specified'].includes(replyTargetNote.value.visibility)
-) {
-	if (
-		replyTargetNote.value.visibility === 'home' &&
-		visibility.value === 'followers'
-	) {
+if (replyTargetNote.value && ['home', 'followers', 'specified'].includes(replyTargetNote.value.visibility)) {
+	if (replyTargetNote.value.visibility === 'home' && visibility.value === 'followers') {
 		visibility.value = 'followers';
-	} else if (
-		['home', 'followers'].includes(replyTargetNote.value.visibility) &&
-		visibility.value === 'specified'
-	) {
+	} else if (['home', 'followers'].includes(replyTargetNote.value.visibility) && visibility.value === 'specified') {
 		visibility.value = 'specified';
 	} else {
 		visibility.value = replyTargetNote.value.visibility;
@@ -469,11 +403,9 @@ if (
 	if (visibility.value === 'specified') {
 		if (replyTargetNote.value.visibleUserIds) {
 			misskeyApi('users/show', {
-				userIds: replyTargetNote.value.visibleUserIds.filter(
-					(uid) => uid !== $i.id && uid !== replyTargetNote.value?.userId,
-				),
-			}).then((users) => {
-				users.forEach((u) => pushVisibleUser(u));
+				userIds: replyTargetNote.value.visibleUserIds.filter(uid => uid !== $i.id && uid !== replyTargetNote.value?.userId),
+			}).then(users => {
+				users.forEach(u => pushVisibleUser(u));
 			});
 		}
 
@@ -485,21 +417,12 @@ if (
 
 // #region semi-public note
 // セミパブリックノートへのリプライは元の公開範囲を引き継ぐ
-if (
-	props.reply &&
-	props.reply.dontShowOnLtl === true &&
-	$i.policies.canPublicNonLtlNote
-) {
+if (props.reply && props.reply.dontShowOnLtl === true && $i.policies.canPublicNonLtlNote) {
 	visibility.value = 'public_non_ltl';
 }
 
 // 自身のセミパブリックノートへのリプライである場合かつパブリック投稿へのリプライでセミパブリック投稿にする
-if (
-	props.reply &&
-	props.reply.visibility === 'public' &&
-	props.reply.reply?.userId === $i.id &&
-	props.reply.reply?.dontShowOnLtl === true
-) {
+if (props.reply && props.reply.visibility === 'public' && props.reply.reply?.userId === $i.id && props.reply.reply?.dontShowOnLtl === true) {
 	visibility.value = 'public_non_ltl';
 }
 // #endregion
@@ -546,16 +469,10 @@ function addMissingMention() {
 	const ast = mfm.parse(text.value);
 
 	for (const x of extractMentions(ast)) {
-		if (
-			!visibleUsers.value.some(
-				(u) => u.username === x.username && u.host === x.host,
-			)
-		) {
-			misskeyApi('users/show', { username: x.username, host: x.host }).then(
-				(user) => {
-					pushVisibleUser(user);
-				},
-			);
+		if (!visibleUsers.value.some(u => (u.username === x.username) && (u.host === x.host))) {
+			misskeyApi('users/show', { username: x.username, host: x.host }).then(user => {
+				pushVisibleUser(user);
+			});
 		}
 	}
 }
@@ -581,17 +498,14 @@ function addTag(tag: string) {
 function focus() {
 	if (textareaEl.value) {
 		textareaEl.value.focus();
-		textareaEl.value.setSelectionRange(
-			textareaEl.value.value.length,
-			textareaEl.value.value.length,
-		);
+		textareaEl.value.setSelectionRange(textareaEl.value.value.length, textareaEl.value.value.length);
 	}
 }
 
 function chooseFileFromPc(ev: PointerEvent) {
 	if (props.mock) return;
 
-	os.chooseFileFromPc({ multiple: true }).then((files) => {
+	os.chooseFileFromPc({ multiple: true }).then(files => {
 		if (files.length === 0) return;
 		uploader.addFiles(files);
 	});
@@ -600,31 +514,24 @@ function chooseFileFromPc(ev: PointerEvent) {
 function chooseFileFromDrive(ev: PointerEvent) {
 	if (props.mock) return;
 
-	chooseDriveFile({ multiple: true }).then((driveFiles) => {
+	chooseDriveFile({ multiple: true }).then(driveFiles => {
 		files.value.push(...driveFiles);
 	});
 }
 
 function detachFile(id: Misskey.entities.DriveFile['id']) {
-	files.value = files.value.filter((x) => x.id !== id);
+	files.value = files.value.filter(x => x.id !== id);
 }
 
-function updateFileSensitive(
-	file: Misskey.entities.DriveFile,
-	isSensitive: boolean,
-) {
+function updateFileSensitive(file: Misskey.entities.DriveFile, isSensitive: boolean) {
 	if (props.mock) {
 		emit('fileChangeSensitive', file.id, isSensitive);
 	}
-	files.value[files.value.findIndex((x) => x.id === file.id)].isSensitive =
-		isSensitive;
+	files.value[files.value.findIndex(x => x.id === file.id)].isSensitive = isSensitive;
 }
 
-function updateFileName(
-	file: Misskey.entities.DriveFile,
-	name: Misskey.entities.DriveFile['name'],
-) {
-	files.value[files.value.findIndex((x) => x.id === file.id)].name = name;
+function updateFileName(file: Misskey.entities.DriveFile, name: Misskey.entities.DriveFile['name']) {
+	files.value[files.value.findIndex(x => x.id === file.id)].name = name;
 }
 
 function setVisibility() {
@@ -634,31 +541,21 @@ function setVisibility() {
 		return;
 	}
 
-	const { dispose } = os.popup(
-		defineAsyncComponent(() => import('@/components/MkVisibilityPicker.vue')),
-		{
-			currentVisibility: visibility.value,
-			isSilenced: $i.isSilenced,
-			isPublicNonLtlRestrected:
-				$i.policies.canPublicNonLtlNote !== true || props.mock,
-			anchorElement: visibilityButton.value,
-			...(replyTargetNote.value
-				? {
-						isReplyVisibilitySpecified:
-							replyTargetNote.value.visibility === 'specified',
-					}
-				: {}),
+	const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkVisibilityPicker.vue')), {
+		currentVisibility: visibility.value,
+		isSilenced: $i.isSilenced,
+		isPublicNonLtlRestrected: $i.policies.canPublicNonLtlNote !== true || props.mock,
+		anchorElement: visibilityButton.value,
+		...(replyTargetNote.value ? { isReplyVisibilitySpecified: replyTargetNote.value.visibility === 'specified' } : {}),
+	}, {
+		changeVisibility: v => {
+			visibility.value = v;
+			if (prefer.s.rememberNoteVisibility) {
+				store.set('visibility', visibility.value);
+			}
 		},
-		{
-			changeVisibility: (v) => {
-				visibility.value = v;
-				if (prefer.s.rememberNoteVisibility) {
-					store.set('visibility', visibility.value);
-				}
-			},
-			closed: () => dispose(),
-		},
-	);
+		closed: () => dispose(),
+	});
 }
 
 async function toggleLocalOnly() {
@@ -713,10 +610,7 @@ async function toggleReactionAcceptance() {
 			{ value: null, label: i18n.ts.all },
 			{ value: 'likeOnlyForRemote' as const, label: i18n.ts.likeOnlyForRemote },
 			{ value: 'nonSensitiveOnly' as const, label: i18n.ts.nonSensitiveOnly },
-			{
-				value: 'nonSensitiveOnlyForLocalLikeOnlyForRemote' as const,
-				label: i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote,
-			},
+			{ value: 'nonSensitiveOnlyForLocalLikeOnlyForRemote' as const, label: i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote },
 			{ value: 'likeOnly' as const, label: i18n.ts.likeOnly },
 		],
 		default: reactionAcceptance.value,
@@ -746,8 +640,7 @@ function showOtherSettings() {
 			break;
 
 		case 'nonSensitiveOnlyForLocalLikeOnlyForRemote':
-			reactionAcceptanceCaption =
-				i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote;
+			reactionAcceptanceCaption = i18n.ts.nonSensitiveOnlyForLocalLikeOnlyForRemote;
 			break;
 
 		default:
@@ -755,71 +648,57 @@ function showOtherSettings() {
 			break;
 	}
 
-	const menuItems = [
-		{
-			type: 'component',
-			component: XTextCounter,
-			props: {
-				textLength: textLength,
-			},
+	const menuItems = [{
+		type: 'component',
+		component: XTextCounter,
+		props: {
+			textLength: textLength,
 		},
-		{ type: 'divider' },
-		{
-			icon: reactionAcceptanceIcon,
-			text: i18n.ts.reactionAcceptance,
-			caption: reactionAcceptanceCaption,
-			action: () => {
-				toggleReactionAcceptance();
-			},
+	}, { type: 'divider' }, {
+		icon: reactionAcceptanceIcon,
+		text: i18n.ts.reactionAcceptance,
+		caption: reactionAcceptanceCaption,
+		action: () => {
+			toggleReactionAcceptance();
 		},
-		{ type: 'divider' },
-		{
-			type: 'button',
-			text: i18n.ts._drafts.saveToDraft,
-			icon: 'ti ti-cloud-upload',
-			action: async () => {
-				if (!canSaveAsServerDraft.value) {
-					return os.alert({
-						type: 'error',
-						text: i18n.ts._drafts.cannotCreateDraft,
-					});
-				}
-				saveServerDraft();
-			},
-		},
-		...($i.policies.scheduledNoteLimit > 0
-			? [
-					{
-						icon: 'ti ti-calendar-time',
-						text: i18n.ts.schedulePost + '...',
-						action: () => {
-							schedule();
-						},
-					},
-				]
-			: []),
-		{ type: 'divider' },
-		{
-			type: 'switch',
-			icon: 'ti ti-eye',
-			text: i18n.ts.preview,
-			ref: showPreview,
-		},
-		{
-			icon: 'ti ti-trash',
-			text: i18n.ts.reset,
-			danger: true,
-			action: async () => {
-				if (props.mock) return;
-				const { canceled } = await os.confirm({
-					type: 'question',
-					text: i18n.ts.resetAreYouSure,
+	}, { type: 'divider' }, {
+		type: 'button',
+		text: i18n.ts._drafts.saveToDraft,
+		icon: 'ti ti-cloud-upload',
+		action: async () => {
+			if (!canSaveAsServerDraft.value) {
+				return os.alert({
+					type: 'error',
+					text: i18n.ts._drafts.cannotCreateDraft,
 				});
-				if (canceled) return;
-				clear();
-			},
+			}
+			saveServerDraft();
 		},
-	] satisfies MenuItem[];
+	}, ...($i.policies.scheduledNoteLimit > 0 ? [{
+		icon: 'ti ti-calendar-time',
+		text: i18n.ts.schedulePost + '...',
+		action: () => {
+			schedule();
+		},
+	}] : []), { type: 'divider' }, {
+		type: 'switch',
+		icon: 'ti ti-eye',
+		text: i18n.ts.preview,
+		ref: showPreview,
+	}, {
+		icon: 'ti ti-trash',
+		text: i18n.ts.reset,
+		danger: true,
+		action: async () => {
+			if (props.mock) return;
+			const { canceled } = await os.confirm({
+				type: 'question',
+				text: i18n.ts.resetAreYouSure,
+			});
+			if (canceled) return;
+			clear();
+		},
+	}] satisfies MenuItem[];
 
 	os.popupMenu(menuItems, otherSettingsButton.value);
 }
@@ -832,7 +711,7 @@ function pushVisibleUser(user: Misskey.entities.UserLite) {
 }
 
 function addVisibleUser() {
-	os.selectUser().then((user) => {
+	os.selectUser().then(user => {
 		pushVisibleUser(user);
 
 		if (!text.value.toLowerCase().includes(`@${user.username.toLowerCase()}`)) {
@@ -842,7 +721,7 @@ function addVisibleUser() {
 }
 
 function removeVisibleUser(id: string) {
-	visibleUsers.value = visibleUsers.value.filter((u) => u.id !== id);
+	visibleUsers.value = visibleUsers.value.filter(u => u.id !== id);
 }
 
 function clear() {
@@ -884,10 +763,7 @@ async function onPaste(ev: ClipboardEvent) {
 	if (textareaEl.value == null) return;
 
 	let pastedFiles: File[] = [];
-	for (const { item, i } of Array.from(ev.clipboardData.items, (data, x) => ({
-		item: data,
-		i: x,
-	}))) {
+	for (const { item, i } of Array.from(ev.clipboardData.items, (data, x) => ({ item: data, i: x }))) {
 		if (item.kind === 'file') {
 			const file = item.getAsFile();
 			if (!file) continue;
@@ -906,11 +782,7 @@ async function onPaste(ev: ClipboardEvent) {
 
 	const paste = ev.clipboardData.getData('text');
 
-	if (
-		!renoteTargetNote.value &&
-		!quoteId.value &&
-		paste.startsWith(url + '/notes/')
-	) {
+	if (!renoteTargetNote.value && !quoteId.value && paste.startsWith(url + '/notes/')) {
 		ev.preventDefault();
 
 		const { canceled } = await os.confirm({
@@ -923,8 +795,7 @@ async function onPaste(ev: ClipboardEvent) {
 			return;
 		}
 
-		quoteId.value =
-			paste.substring(url.length).match(/^\/notes\/(.+?)\/?$/)?.[1] ?? null;
+		quoteId.value = paste.substring(url.length).match(/^\/notes\/(.+?)\/?$/)?.[1] ?? null;
 	}
 
 	if (paste.length > 1000) {
@@ -940,10 +811,7 @@ async function onPaste(ev: ClipboardEvent) {
 			return;
 		}
 
-		const fileName = formatTimeString(new Date(), pastedFileName).replace(
-			/{{number}}/g,
-			'0',
-		);
+		const fileName = formatTimeString(new Date(), pastedFileName).replace(/{{number}}/g, '0');
 		const file = new File([paste], `${fileName}.txt`, { type: 'text/plain' });
 		uploader.addFiles([file]);
 	}
@@ -1012,23 +880,13 @@ type StoredDrafts = {
 			text: string;
 			useCw: boolean;
 			cw: string | null;
-			visibility:
-				| 'public'
-				| 'public_non_ltl'
-				| 'home'
-				| 'followers'
-				| 'specified';
+			visibility: 'public' | 'public_non_ltl' | 'home' | 'followers' | 'specified';
 			localOnly: boolean;
 			files: Misskey.entities.DriveFile[];
 			poll: PollEditorModelValue | null;
 			visibleUserIds?: string[];
 			quoteId: string | null;
-			reactionAcceptance:
-				| 'likeOnly'
-				| 'likeOnlyForRemote'
-				| 'nonSensitiveOnly'
-				| 'nonSensitiveOnlyForLocalLikeOnlyForRemote'
-				| null;
+			reactionAcceptance: 'likeOnly' | 'likeOnlyForRemote' | 'nonSensitiveOnly' | 'nonSensitiveOnlyForLocalLikeOnlyForRemote' | null;
 			scheduledAt: number | null;
 		};
 	};
@@ -1037,9 +895,7 @@ type StoredDrafts = {
 function saveDraft() {
 	if (props.instant || props.mock) return;
 
-	const draftsData = JSON.parse(
-		miLocalStorage.getItem('drafts') ?? '{}',
-	) as StoredDrafts;
+	const draftsData = JSON.parse(miLocalStorage.getItem('drafts') ?? '{}') as StoredDrafts;
 
 	draftsData[draftKey.value] = {
 		updatedAt: new Date().toISOString(),
@@ -1051,9 +907,7 @@ function saveDraft() {
 			localOnly: localOnly.value,
 			files: files.value,
 			poll: poll.value,
-			...(visibleUsers.value.length > 0
-				? { visibleUserIds: visibleUsers.value.map((x) => x.id) }
-				: {}),
+			...( visibleUsers.value.length > 0 ? { visibleUserIds: visibleUsers.value.map(x => x.id) } : {}),
 			quoteId: quoteId.value,
 			reactionAcceptance: reactionAcceptance.value,
 			scheduledAt: scheduledAt.value,
@@ -1064,62 +918,47 @@ function saveDraft() {
 }
 
 function deleteDraft() {
-	const draftsData = JSON.parse(
-		miLocalStorage.getItem('drafts') ?? '{}',
-	) as StoredDrafts;
+	const draftsData = JSON.parse(miLocalStorage.getItem('drafts') ?? '{}') as StoredDrafts;
 
 	delete draftsData[draftKey.value];
 
 	miLocalStorage.setItem('drafts', JSON.stringify(draftsData));
 }
 
-async function saveServerDraft(
-	options: {
-		isActuallyScheduled?: boolean;
-	} = {},
-) {
-	return await os.apiWithDialog(
-		serverDraftId.value == null ? 'notes/drafts/create' : 'notes/drafts/update',
-		{
-			...(serverDraftId.value == null ? {} : { draftId: serverDraftId.value }),
-			text: text.value,
-			cw: useCw.value ? cw.value || null : null,
-			visibility: visibility.value,
-			localOnly: localOnly.value,
-			hashtag: hashtags.value,
-			fileIds: files.value.map((f) => f.id),
-			poll: poll.value,
-			visibleUserIds: visibleUsers.value.map((x) => x.id),
-			renoteId: renoteTargetNote.value
-				? renoteTargetNote.value.id
-				: quoteId.value
-					? quoteId.value
-					: null,
-			replyId: replyTargetNote.value ? replyTargetNote.value.id : null,
-			channelId: targetChannel.value ? targetChannel.value.id : null,
-			reactionAcceptance: reactionAcceptance.value,
-			scheduledAt: scheduledAt.value,
-			isActuallyScheduled: options.isActuallyScheduled ?? false,
-		},
-	);
+async function saveServerDraft(options: {
+	isActuallyScheduled?: boolean;
+} = {}) {
+	return await os.apiWithDialog(serverDraftId.value == null ? 'notes/drafts/create' : 'notes/drafts/update', {
+		...(serverDraftId.value == null ? {} : { draftId: serverDraftId.value }),
+		text: text.value,
+		cw: useCw.value ? cw.value || null : null,
+		visibility: visibility.value,
+		localOnly: localOnly.value,
+		hashtag: hashtags.value,
+		fileIds: files.value.map(f => f.id),
+		poll: poll.value,
+		visibleUserIds: visibleUsers.value.map(x => x.id),
+		renoteId: renoteTargetNote.value ? renoteTargetNote.value.id : quoteId.value ? quoteId.value : null,
+		replyId: replyTargetNote.value ? replyTargetNote.value.id : null,
+		channelId: targetChannel.value ? targetChannel.value.id : null,
+		reactionAcceptance: reactionAcceptance.value,
+		scheduledAt: scheduledAt.value,
+		isActuallyScheduled: options.isActuallyScheduled ?? false,
+	});
 }
 
 function isAnnoying(text: string): boolean {
-	return (
-		text.includes('$[x2') ||
+	return text.includes('$[x2') ||
 		text.includes('$[x3') ||
 		text.includes('$[x4') ||
 		text.includes('$[scale') ||
-		text.includes('$[position')
-	);
+		text.includes('$[position');
 }
 
 async function uploadFiles() {
 	await uploader.upload();
 
-	for (const uploadedItem of uploader.items.value.filter(
-		(x) => x.uploaded != null,
-	)) {
+	for (const uploadedItem of uploader.items.value.filter(x => x.uploaded != null)) {
 		files.value.push(uploadedItem.uploaded!);
 		uploader.removeItem(uploadedItem);
 	}
@@ -1131,24 +970,20 @@ async function post(ev?: PointerEvent) {
 
 		if (el && prefer.s.animation) {
 			const rect = el.getBoundingClientRect();
-			const x = rect.left + el.offsetWidth / 2;
-			const y = rect.top + el.offsetHeight / 2;
-			const { dispose } = os.popup(
-				MkRippleEffect,
-				{ x, y },
-				{
-					end: () => dispose(),
-				},
-			);
+			const x = rect.left + (el.offsetWidth / 2);
+			const y = rect.top + (el.offsetHeight / 2);
+			const { dispose } = os.popup(MkRippleEffect, { x, y }, {
+				end: () => dispose(),
+			});
 		}
 	}
 
 	if (scheduledAt.value != null) {
-		if (uploader.items.value.some((x) => x.uploaded == null)) {
+		if (uploader.items.value.some(x => x.uploaded == null)) {
 			await uploadFiles();
 
 			// アップロード失敗したものがあったら中止
-			if (uploader.items.value.some((x) => x.uploaded == null)) {
+			if (uploader.items.value.some(x => x.uploaded == null)) {
 				return;
 			}
 		}
@@ -1160,35 +995,24 @@ async function post(ev?: PointerEvent) {
 
 	if (props.mock) return;
 
-	if (
-		visibility.value === 'public' &&
-		((useCw.value &&
-			cw.value != null &&
-			cw.value.trim() !== '' &&
-			isAnnoying(cw.value)) || // CWが迷惑になる場合
-			((!useCw.value || cw.value == null || cw.value.trim() === '') &&
-				text.value != null &&
-				text.value.trim() !== '' &&
-				isAnnoying(text.value))) // CWが無い かつ 本文が迷惑になる場合
-	) {
+	if (visibility.value === 'public' && (
+		(useCw.value && cw.value != null && cw.value.trim() !== '' && isAnnoying(cw.value)) || // CWが迷惑になる場合
+		((!useCw.value || cw.value == null || cw.value.trim() === '') && text.value != null && text.value.trim() !== '' && isAnnoying(text.value)) // CWが無い かつ 本文が迷惑になる場合
+	)) {
 		const { canceled, result } = await os.actions({
 			type: 'warning',
 			text: i18n.ts.thisPostMayBeAnnoying,
-			actions: [
-				{
-					value: 'home',
-					text: i18n.ts.thisPostMayBeAnnoyingHome,
-					primary: true,
-				},
-				{
-					value: 'cancel',
-					text: i18n.ts.thisPostMayBeAnnoyingCancel,
-				},
-				{
-					value: 'ignore',
-					text: i18n.ts.thisPostMayBeAnnoyingIgnore,
-				},
-			],
+			actions: [{
+				value: 'home',
+				text: i18n.ts.thisPostMayBeAnnoyingHome,
+				primary: true,
+			}, {
+				value: 'cancel',
+				text: i18n.ts.thisPostMayBeAnnoyingCancel,
+			}, {
+				value: 'ignore',
+				text: i18n.ts.thisPostMayBeAnnoyingIgnore,
+			}],
 		});
 
 		if (canceled) return;
@@ -1198,42 +1022,31 @@ async function post(ev?: PointerEvent) {
 		}
 	}
 
-	if (uploader.items.value.some((x) => x.uploaded == null)) {
+	if (uploader.items.value.some(x => x.uploaded == null)) {
 		await uploadFiles();
 
 		// アップロード失敗したものがあったら中止
-		if (uploader.items.value.some((x) => x.uploaded == null)) {
+		if (uploader.items.value.some(x => x.uploaded == null)) {
 			return;
 		}
 	}
 
 	let postData = {
 		text: text.value === '' ? null : text.value,
-		fileIds: files.value.length > 0 ? files.value.map((f) => f.id) : undefined,
+		fileIds: files.value.length > 0 ? files.value.map(f => f.id) : undefined,
 		replyId: replyTargetNote.value ? replyTargetNote.value.id : undefined,
-		renoteId: renoteTargetNote.value
-			? renoteTargetNote.value.id
-			: quoteId.value
-				? quoteId.value
-				: undefined,
+		renoteId: renoteTargetNote.value ? renoteTargetNote.value.id : quoteId.value ? quoteId.value : undefined,
 		channelId: targetChannel.value ? targetChannel.value.id : undefined,
 		poll: poll.value,
-		cw: useCw.value ? (cw.value ?? '') : null,
+		cw: useCw.value ? cw.value ?? '' : null,
 		localOnly: visibility.value === 'specified' ? false : localOnly.value,
 		visibility: visibility.value,
-		visibleUserIds:
-			visibility.value === 'specified'
-				? visibleUsers.value.map((u) => u.id)
-				: undefined,
+		visibleUserIds: visibility.value === 'specified' ? visibleUsers.value.map(u => u.id) : undefined,
 		reactionAcceptance: reactionAcceptance.value,
 	};
 
 	if (withHashtags.value && hashtags.value && hashtags.value.trim() !== '') {
-		const hashtags_ = hashtags.value
-			.trim()
-			.split(' ')
-			.map((x) => (x.startsWith('#') ? x : '#' + x))
-			.join(' ');
+		const hashtags_ = hashtags.value.trim().split(' ').map(x => x.startsWith('#') ? x : '#' + x).join(' ');
 		if (!postData.text) {
 			postData.text = hashtags_;
 		} else {
@@ -1252,9 +1065,7 @@ async function post(ev?: PointerEvent) {
 	if (notePostInterruptors.length > 0) {
 		for (const interruptor of notePostInterruptors) {
 			try {
-				postData = (await interruptor.handler(
-					deepClone(postData),
-				)) as typeof postData;
+				postData = await interruptor.handler(deepClone(postData)) as typeof postData;
 			} catch (err) {
 				console.error(err);
 			}
@@ -1265,9 +1076,7 @@ async function post(ev?: PointerEvent) {
 
 	if (postAccount.value) {
 		const storedAccounts = await getAccounts();
-		const storedAccount = storedAccounts.find(
-			(x) => x.id === postAccount.value?.id,
-		);
+		const storedAccount = storedAccounts.find(x => x.id === postAccount.value?.id);
 		if (storedAccount && storedAccount.token != null) {
 			token = storedAccount.token;
 		} else {
@@ -1280,98 +1089,79 @@ async function post(ev?: PointerEvent) {
 	}
 
 	posting.value = true;
-	misskeyApi('notes/create', postData, token)
-		.then((res) => {
-			if (props.freezeAfterPosted) {
-				posted.value = true;
-			} else {
-				clear();
+	misskeyApi('notes/create', postData, token).then((res) => {
+		if (props.freezeAfterPosted) {
+			posted.value = true;
+		} else {
+			clear();
+		}
+
+		globalEvents.emit('notePosted', res.createdNote);
+
+		nextTick(() => {
+			deleteDraft();
+			emit('posted');
+			if (postData.text && postData.text !== '') {
+				const hashtags_ = mfm.parse(postData.text).map(x => x.type === 'hashtag' && x.props.hashtag).filter(x => x) as string[];
+				const history = JSON.parse(miLocalStorage.getItem('hashtags') ?? '[]') as string[];
+				miLocalStorage.setItem('hashtags', JSON.stringify(unique(hashtags_.concat(history))));
+			}
+			posting.value = false;
+			postAccount.value = null;
+
+			incNotesCount();
+			if (notesCount === 1) {
+				claimAchievement('notes1');
 			}
 
-			globalEvents.emit('notePosted', res.createdNote);
+			const text = postData.text ?? '';
+			const lowerCase = text.toLowerCase();
+			if ((lowerCase.includes('love') || lowerCase.includes('❤')) && lowerCase.includes('misskey')) {
+				claimAchievement('iLoveMisskey');
+			}
+			if ([
+				'https://youtu.be/Efrlqw8ytg4',
+				'https://www.youtube.com/watch?v=Efrlqw8ytg4',
+				'https://m.youtube.com/watch?v=Efrlqw8ytg4',
 
-			nextTick(() => {
-				deleteDraft();
-				emit('posted');
-				if (postData.text && postData.text !== '') {
-					const hashtags_ = mfm
-						.parse(postData.text)
-						.map((x) => x.type === 'hashtag' && x.props.hashtag)
-						.filter((x) => x) as string[];
-					const history = JSON.parse(
-						miLocalStorage.getItem('hashtags') ?? '[]',
-					) as string[];
-					miLocalStorage.setItem(
-						'hashtags',
-						JSON.stringify(unique(hashtags_.concat(history))),
-					);
-				}
-				posting.value = false;
-				postAccount.value = null;
+				'https://youtu.be/XVCwzwxdHuA',
+				'https://www.youtube.com/watch?v=XVCwzwxdHuA',
+				'https://m.youtube.com/watch?v=XVCwzwxdHuA',
 
-				incNotesCount();
-				if (notesCount === 1) {
-					claimAchievement('notes1');
-				}
+				'https://open.spotify.com/track/3Cuj0mZrlLoXx9nydNi7RB',
+				'https://open.spotify.com/track/7anfcaNPQWlWCwyCHmZqNy',
+				'https://open.spotify.com/track/5Odr16TvEN4my22K9nbH7l',
+				'https://open.spotify.com/album/5bOlxyl4igOrp2DwVQxBco',
+			].some(url => text.includes(url))) {
+				claimAchievement('brainDiver');
+			}
 
-				const text = postData.text ?? '';
-				const lowerCase = text.toLowerCase();
-				if (
-					(lowerCase.includes('love') || lowerCase.includes('❤')) &&
-					lowerCase.includes('misskey')
-				) {
-					claimAchievement('iLoveMisskey');
-				}
-				if (
-					[
-						'https://youtu.be/Efrlqw8ytg4',
-						'https://www.youtube.com/watch?v=Efrlqw8ytg4',
-						'https://m.youtube.com/watch?v=Efrlqw8ytg4',
+			if (renoteTargetNote.value && (renoteTargetNote.value.userId === $i.id) && text.length > 0) {
+				claimAchievement('selfQuote');
+			}
 
-						'https://youtu.be/XVCwzwxdHuA',
-						'https://www.youtube.com/watch?v=XVCwzwxdHuA',
-						'https://m.youtube.com/watch?v=XVCwzwxdHuA',
+			const date = new Date();
+			const h = date.getHours();
+			const m = date.getMinutes();
+			const s = date.getSeconds();
+			if (h >= 0 && h <= 3) {
+				claimAchievement('postedAtLateNight');
+			}
+			if (m === 0 && s === 0) {
+				claimAchievement('postedAt0min0sec');
+			}
 
-						'https://open.spotify.com/track/3Cuj0mZrlLoXx9nydNi7RB',
-						'https://open.spotify.com/track/7anfcaNPQWlWCwyCHmZqNy',
-						'https://open.spotify.com/track/5Odr16TvEN4my22K9nbH7l',
-						'https://open.spotify.com/album/5bOlxyl4igOrp2DwVQxBco',
-					].some((url) => text.includes(url))
-				) {
-					claimAchievement('brainDiver');
-				}
-
-				if (
-					renoteTargetNote.value &&
-					renoteTargetNote.value.userId === $i.id &&
-					text.length > 0
-				) {
-					claimAchievement('selfQuote');
-				}
-
-				const date = new Date();
-				const h = date.getHours();
-				const m = date.getMinutes();
-				const s = date.getSeconds();
-				if (h >= 0 && h <= 3) {
-					claimAchievement('postedAtLateNight');
-				}
-				if (m === 0 && s === 0) {
-					claimAchievement('postedAt0min0sec');
-				}
-
-				if (serverDraftId.value != null) {
-					misskeyApi('notes/drafts/delete', { draftId: serverDraftId.value });
-				}
-			});
-		})
-		.catch((err) => {
-			posting.value = false;
-			os.alert({
-				type: 'error',
-				text: err.message + '\n' + (err as any).id,
-			});
+			if (serverDraftId.value != null) {
+				misskeyApi('notes/drafts/delete', { draftId: serverDraftId.value });
+			}
 		});
+	}).catch(err => {
+		posting.value = false;
+		os.alert({
+			type: 'error',
+			text: err.message + '\n' + (err as any).id,
+		});
+	});
 }
 
 async function postAsScheduled() {
@@ -1387,15 +1177,10 @@ function cancel() {
 }
 
 function insertMention() {
-	os.selectUser({ localOnly: localOnly.value, includeSelf: true }).then(
-		(user) => {
-			if (textareaEl.value == null) return;
-			insertTextAtCursor(
-				textareaEl.value,
-				'@' + Misskey.acct.toString(user) + ' ',
-			);
-		},
-	);
+	os.selectUser({ localOnly: localOnly.value, includeSelf: true }).then(user => {
+		if (textareaEl.value == null) return;
+		insertTextAtCursor(textareaEl.value, '@' + Misskey.acct.toString(user) + ' ');
+	});
 }
 
 async function insertEmoji(ev: PointerEvent) {
@@ -1413,7 +1198,7 @@ async function insertEmoji(ev: PointerEvent) {
 	let posEnd = textareaEl.value?.selectionEnd ?? text.value.length;
 	emojiPicker.show(
 		target as HTMLElement,
-		(emoji) => {
+		emoji => {
 			const textBefore = text.value.substring(0, pos);
 			const textAfter = text.value.substring(posEnd);
 			text.value = textBefore + emoji + textAfter;
@@ -1461,30 +1246,19 @@ async function insertMfmFunction(ev: PointerEvent) {
 }
 
 function showActions(ev: PointerEvent) {
-	os.popupMenu(
-		postFormActions.map((action) => ({
-			text: action.title,
-			action: () => {
-				action.handler(
-					{
-						text: text.value,
-						cw: cw.value,
-					},
-					(key, value) => {
-						if (typeof key !== 'string' || typeof value !== 'string') return;
-						if (key === 'text') {
-							text.value = value;
-						}
-						if (key === 'cw') {
-							useCw.value = value !== null;
-							cw.value = value;
-						}
-					},
-				);
-			},
-		})),
-		ev.currentTarget ?? ev.target,
-	);
+	os.popupMenu(postFormActions.map(action => ({
+		text: action.title,
+		action: () => {
+			action.handler({
+				text: text.value,
+				cw: cw.value,
+			}, (key, value) => {
+				if (typeof key !== 'string' || typeof value !== 'string') return;
+				if (key === 'text') { text.value = value; }
+				if (key === 'cw') { useCw.value = value !== null; cw.value = value; }
+			});
+		},
+	})), ev.currentTarget ?? ev.target);
 }
 
 const postAccount = ref<Misskey.entities.UserDetailed | null>(null);
@@ -1576,10 +1350,7 @@ function showPerUploadItemMenu(item: UploaderItem, ev: PointerEvent) {
 	os.popupMenu(menu, ev.currentTarget ?? ev.target);
 }
 
-function showPerUploadItemMenuViaContextmenu(
-	item: UploaderItem,
-	ev: PointerEvent,
-) {
+function showPerUploadItemMenuViaContextmenu(item: UploaderItem, ev: PointerEvent) {
 	const menu = uploader.getMenu(item);
 	os.contextMenu(menu, ev);
 }
@@ -1599,49 +1370,40 @@ function cancelSchedule() {
 }
 
 function showTour() {
-	if (
-		textareaEl.value == null ||
+	if (textareaEl.value == null ||
 		footerEl.value == null ||
 		accountMenuEl.value == null ||
 		visibilityButton.value == null ||
 		otherSettingsButton.value == null ||
-		submitButtonEl.value == null
-	) {
+		submitButtonEl.value == null) {
 		return;
 	}
 
-	startTour([
-		{
-			element: textareaEl.value,
-			title: i18n.ts._postForm._howToUse.content_title,
-			description: i18n.ts._postForm._howToUse.content_description,
-		},
-		{
-			element: footerEl.value,
-			title: i18n.ts._postForm._howToUse.toolbar_title,
-			description: i18n.ts._postForm._howToUse.toolbar_description,
-		},
-		{
-			element: accountMenuEl.value,
-			title: i18n.ts._postForm._howToUse.account_title,
-			description: i18n.ts._postForm._howToUse.account_description,
-		},
-		{
-			element: visibilityButton.value,
-			title: i18n.ts._postForm._howToUse.visibility_title,
-			description: i18n.ts._postForm._howToUse.visibility_description,
-		},
-		{
-			element: otherSettingsButton.value,
-			title: i18n.ts._postForm._howToUse.menu_title,
-			description: i18n.ts._postForm._howToUse.menu_description,
-		},
-		{
-			element: submitButtonEl.value,
-			title: i18n.ts._postForm._howToUse.submit_title,
-			description: i18n.ts._postForm._howToUse.submit_description,
-		},
-	]).then(() => {
+	startTour([{
+		element: textareaEl.value,
+		title: i18n.ts._postForm._howToUse.content_title,
+		description: i18n.ts._postForm._howToUse.content_description,
+	}, {
+		element: footerEl.value,
+		title: i18n.ts._postForm._howToUse.toolbar_title,
+		description: i18n.ts._postForm._howToUse.toolbar_description,
+	}, {
+		element: accountMenuEl.value,
+		title: i18n.ts._postForm._howToUse.account_title,
+		description: i18n.ts._postForm._howToUse.account_description,
+	}, {
+		element: visibilityButton.value,
+		title: i18n.ts._postForm._howToUse.visibility_title,
+		description: i18n.ts._postForm._howToUse.visibility_description,
+	}, {
+		element: otherSettingsButton.value,
+		title: i18n.ts._postForm._howToUse.menu_title,
+		description: i18n.ts._postForm._howToUse.menu_description,
+	}, {
+		element: submitButtonEl.value,
+		title: i18n.ts._postForm._howToUse.submit_title,
+		description: i18n.ts._postForm._howToUse.submit_description,
+	}]).then(() => {
 		closeTip('postForm');
 	});
 }
@@ -1662,25 +1424,21 @@ onMounted(() => {
 	nextTick(() => {
 		// 書きかけの投稿を復元
 		if (!props.instant && !props.mention && !props.specified && !props.mock) {
-			const draft = JSON.parse(miLocalStorage.getItem('drafts') ?? '{}')[
-				draftKey.value
-			] as StoredDrafts[string] | undefined;
+			const draft = JSON.parse(miLocalStorage.getItem('drafts') ?? '{}')[draftKey.value] as StoredDrafts[string] | undefined;
 			if (draft != null) {
 				text.value = draft.data.text;
 				useCw.value = draft.data.useCw;
 				cw.value = draft.data.cw;
 				visibility.value = draft.data.visibility;
 				localOnly.value = draft.data.localOnly;
-				files.value = (draft.data.files || []).filter((draftFile) => draftFile);
+				files.value = (draft.data.files || []).filter(draftFile => draftFile);
 				if (draft.data.poll) {
 					poll.value = draft.data.poll;
 				}
 				if (draft.data.visibleUserIds) {
-					misskeyApi('users/show', { userIds: draft.data.visibleUserIds }).then(
-						(users) => {
-							users.forEach((u) => pushVisibleUser(u));
-						},
-					);
+					misskeyApi('users/show', { userIds: draft.data.visibleUserIds }).then(users => {
+						users.forEach(u => pushVisibleUser(u));
+					});
 				}
 				quoteId.value = draft.data.quoteId;
 				reactionAcceptance.value = draft.data.reactionAcceptance;
@@ -1694,26 +1452,21 @@ onMounted(() => {
 			text.value = init.text ? init.text : '';
 			useCw.value = init.cw != null;
 			cw.value = init.cw ?? null;
-			visibility.value =
-				init.dontShowOnLtl === true ? 'public_non_ltl' : init.visibility;
+			visibility.value = init.dontShowOnLtl === true ? 'public_non_ltl' : init.visibility;
 			localOnly.value = init.localOnly ?? false;
 			files.value = init.files ?? [];
 			if (init.poll) {
 				poll.value = {
-					choices: init.poll.choices.map((x) => x.text),
+					choices: init.poll.choices.map(x => x.text),
 					multiple: init.poll.multiple,
-					expiresAt: init.poll.expiresAt
-						? new Date(init.poll.expiresAt).getTime()
-						: null,
+					expiresAt: init.poll.expiresAt ? (new Date(init.poll.expiresAt)).getTime() : null,
 					expiredAfter: null,
 				};
 			}
 			if (init.visibleUserIds) {
-				misskeyApi('users/show', { userIds: init.visibleUserIds }).then(
-					(users) => {
-						users.forEach((u) => pushVisibleUser(u));
-					},
-				);
+				misskeyApi('users/show', { userIds: init.visibleUserIds }).then(users => {
+					users.forEach(u => pushVisibleUser(u));
+				});
 			}
 			quoteId.value = renoteTargetNote.value ? renoteTargetNote.value.id : null;
 			reactionAcceptance.value = init.reactionAcceptance;
@@ -1828,21 +1581,13 @@ defineExpose({
 
 	&:not(:disabled):hover {
 		> .submitInner {
-			background: linear-gradient(
-				90deg,
-				hsl(from var(--MI_THEME-accent) h s calc(l + 5)),
-				hsl(from var(--MI_THEME-accent) h s calc(l + 5))
-			);
+			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
 		}
 	}
 
 	&:not(:disabled):active {
 		> .submitInner {
-			background: linear-gradient(
-				90deg,
-				hsl(from var(--MI_THEME-accent) h s calc(l + 5)),
-				hsl(from var(--MI_THEME-accent) h s calc(l + 5))
-			);
+			background: linear-gradient(90deg, hsl(from var(--MI_THEME-accent) h s calc(l + 5)), hsl(from var(--MI_THEME-accent) h s calc(l + 5)));
 		}
 	}
 }
@@ -1852,7 +1597,7 @@ defineExpose({
 	top: 0px;
 	left: 12px;
 	width: 5px;
-	height: 100%;
+	height: 100% ;
 	border-radius: 999px;
 	pointer-events: none;
 }
@@ -1865,11 +1610,7 @@ defineExpose({
 	min-width: 90px;
 	box-sizing: border-box;
 	color: var(--MI_THEME-fgOnAccent);
-	background: linear-gradient(
-		90deg,
-		var(--MI_THEME-buttonGradateA),
-		var(--MI_THEME-buttonGradateB)
-	);
+	background: linear-gradient(90deg, var(--MI_THEME-buttonGradateA), var(--MI_THEME-buttonGradateB));
 }
 
 .headerRightItem {
@@ -1916,24 +1657,12 @@ defineExpose({
 	background-size: auto auto;
 }
 
-html[data-color-scheme="dark"] .preview {
-	background-image: repeating-linear-gradient(
-		135deg,
-		transparent,
-		transparent 5px,
-		#0004 5px,
-		#0004 10px
-	);
+html[data-color-scheme=dark] .preview {
+	background-image: repeating-linear-gradient(135deg, transparent, transparent 5px, #0004 5px, #0004 10px);
 }
 
-html[data-color-scheme="light"] .preview {
-	background-image: repeating-linear-gradient(
-		135deg,
-		transparent,
-		transparent 5px,
-		#00000005 5px,
-		#00000005 10px
-	);
+html[data-color-scheme=light] .preview {
+	background-image: repeating-linear-gradient(135deg, transparent, transparent 5px, #00000005 5px, #00000005 10px);
 }
 
 .targetNote {
@@ -2017,7 +1746,7 @@ html[data-color-scheme="light"] .preview {
 	top: 0;
 	right: 2px;
 	padding: 2px 6px;
-	font-size: 0.9em;
+	font-size: .9em;
 	color: var(--MI_THEME-warn);
 	border-radius: 6px;
 	max-width: 100%;
@@ -2059,7 +1788,7 @@ html[data-color-scheme="light"] .preview {
 	top: 0;
 	right: 2px;
 	padding: 4px 6px;
-	font-size: 0.9em;
+	font-size: .9em;
 	color: var(--MI_THEME-warn);
 	border-radius: 6px;
 	min-width: 1.6em;
@@ -2118,7 +1847,7 @@ html[data-color-scheme="light"] .preview {
 
 @container (max-width: 500px) {
 	.headerRight {
-		font-size: 0.9em;
+		font-size: .9em;
 	}
 
 	.headerRightButtonText {
@@ -2171,5 +1900,6 @@ html[data-color-scheme="light"] .preview {
 	.headerRight {
 		gap: 0;
 	}
+
 }
 </style>
