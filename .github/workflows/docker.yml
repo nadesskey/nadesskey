@@ -32,7 +32,7 @@ env:
 
 jobs:
   prepare:
-    if: github.repository == 'misskey-dev/misskey'
+    if: github.repository == 'nadesskey/nadesskey'
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.plan.outputs.release }}
@@ -193,7 +193,7 @@ jobs:
           mapfile -t tags < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
           args=()
           for tag in "${tags[@]}"; do
-            if [[ "${tag##*:}" =~ ^(latest|[0-9]{4}(\.[0-9]+){0,2}(--node.*)?)$ ]]; then
+            if [[ "${tag##*:}" =~ ^([0-9]{4}(\.[0-9]+){0,2}(--node.*)?)$ ]]; then
               echo "Reserved stable tag: $tag" >&2
               exit 1
             fi
