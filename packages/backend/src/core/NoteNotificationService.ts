@@ -90,7 +90,7 @@ export class NoteNotificationService implements OnApplicationShutdown {
 			if (!isRenoteMuted) {
 				this.notificationService.createNotification(target.userId, 'note', {
 					noteId: note.id,
-				}, noteUser.id);
+				}, noteUser.id, note);
 			}
 		}
 	}
